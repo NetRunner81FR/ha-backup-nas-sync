@@ -67,6 +67,21 @@ votre procedure de restauration.
 Le service `backup_nas_sync.sync_now` n'est plus utilise : declenchez les
 sauvegardes depuis l'interface native de Home Assistant.
 
+## Compatibilite des noms d'archive (v0.5.1)
+
+Les versions 0.6.0 et suivantes nommeront les archives NAS de facon lisible :
+`<instance>-<automatic|manual>-<AAAAMMJJ>-<HHMMSS>-<id>.tar`, par exemple
+`home-assistant-prod-automatic-20261012-023000-a7f3c9.tar`. `<instance>` est
+derive du nom de site de l'entree.
+
+La version 0.5.0 ne lit que les noms techniques `bns-...tar`. Une seule archive
+au nom lisible sur le NAS rend toute la liste de l'entree indisponible.
+
+La version 0.5.1 lit les deux formats, sans changer le nom des archives qu'elle
+ecrit. Installez-la avant toute version 0.6.0 : elle est la version de retour
+arriere sure. Une archive au nom lisible d'une autre instance, ou mal formee,
+reste refusee sans purge.
+
 ## Exploitation et diagnostic
 
 - Une archive absente ou un NAS indisponible produit une erreur explicite ; une
@@ -85,3 +100,6 @@ Pour revenir a v0.4.x, restaurer egalement la configuration Home Assistant
 anterieure ou creer une nouvelle entree compatible v0.4.x. Ne pas retrograder
 une entree v0.5.0 en place et ne pas effacer les archives natives pendant cette
 operation.
+
+Pour revenir d'une version 0.6.0 ou plus recente, retrograder vers la 0.5.1, et
+non vers la 0.5.0 : seule la 0.5.1 lit les archives au nom lisible.

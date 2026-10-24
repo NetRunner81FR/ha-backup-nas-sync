@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1-beta.1 - lecture tolerante des noms lisibles #203
+
+- Accepte en lecture les archives NAS au nom lisible de la 0.6.0 (#189) :
+  `<instance>-<automatic|manual>-<AAAAMMJJ>-<HHMMSS>-<id6>.tar`, liees a l'instance
+  de l'entree. Liste, telechargement avec controle SHA-256, suppression et retention.
+- Nom d'une autre instance ou mal forme : toujours rejete, sans purge (fail-closed).
+- Aucun changement d'ecriture : la 0.5.1 ecrit toujours le nom technique 0.5.0.
+- Cible de rollback sure pour la 0.6.0.
+
 ## 0.5.0 - release stable #185
 
 - Stabilise la migration native BackupAgent avec le correctif asyncio de 0.5.0-beta.2.

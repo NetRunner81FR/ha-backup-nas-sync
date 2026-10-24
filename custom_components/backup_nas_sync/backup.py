@@ -10,6 +10,7 @@ import logging
 import re
 import tempfile
 from typing import Any
+import unicodedata
 from uuid import uuid4
 
 from homeassistant.components.backup import (
@@ -17,11 +18,21 @@ from homeassistant.components.backup import (
 )
 from homeassistant.core import HomeAssistant, callback
 
-from .const import DOMAIN, DATA_AGENT_LISTENERS
+from .const import CONF_SITE_NAME, DOMAIN, DATA_AGENT_LISTENERS
 
 _LOGGER = logging.getLogger(__name__)
 _CHUNK = 1024 * 1024
 _META_LIMIT = 1024 * 1024
+
+
+def _slug(value: str) -> str:
+    """NAS-safe ASCII slug: [a-z0-9] words joined by single dashes.
+
+    Must stay identical to v0.6.0 (#189): it binds readable archive names to the entry.
+    """
+    ascii_value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_value.lower()).strip("-")[:40].strip("-")
+    return slug or "home-assistant"
 
 
 def _open_staged_reader(file_descriptor: int):
@@ -61,6 +72,13 @@ class BackupNasSyncAgent(BackupAgent):
         self.unique_id = coordinator.entry.entry_id
         self.name = coordinator.entry.title
         self._prefix = f"bns-{hashlib.sha256(self.unique_id.encode()).hexdigest()}-"
+        self._instance = _slug(coordinator.entry.data.get(CONF_SITE_NAME) or "")
+
+    def _valid_archive_name(self, meta_name: str, filename: str) -> bool:
+        """Accept technical names and v0.6.0 readable names bound to this entry (read only)."""
+        legacy = re.escape(meta_name[:-5]) + r"-[0-9a-f]{32}\.tar"
+        readable = re.escape(self._instance) + r"-(?:automatic|manual)-\d{8}-\d{6}-[0-9a-f]{6}\.tar"
+        return bool(re.fullmatch(legacy, filename) or re.fullmatch(readable, filename))
 
     def _meta_name(self, backup_id: str) -> str:
         return self._prefix + hashlib.sha256(backup_id.encode()).hexdigest() + ".json"
@@ -101,10 +119,10 @@ class BackupNasSyncAgent(BackupAgent):
             record = json.loads(data)
             backup = AgentBackup.from_dict(record["backup"])
             expected = self._meta_name(backup.backup_id)
-            tar_prefix = re.escape(expected[:-5])
             date = datetime.fromisoformat(backup.date)
             if (record["schema"] != 1 or expected != filename
-                    or not re.fullmatch(tar_prefix + r"-[0-9a-f]{32}\.tar", record["filename"])
+                    or not isinstance(record["filename"], str)
+                    or not self._valid_archive_name(expected, record["filename"])
                     or not re.fullmatch(r"[0-9a-f]{64}", record["sha256"])
                     or not isinstance(backup.size, int) or isinstance(backup.size, bool)
                     or backup.size < 0 or date.tzinfo is None):
