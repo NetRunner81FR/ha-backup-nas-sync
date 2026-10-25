@@ -17,19 +17,18 @@ from homeassistant.components.backup import (
     AgentBackup, BackupAgent, BackupAgentError, BackupNotFound, OnProgressCallback,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.util import dt as dt_util
 
 from .const import CONF_SITE_NAME, DOMAIN, DATA_AGENT_LISTENERS
 
 _LOGGER = logging.getLogger(__name__)
 _CHUNK = 1024 * 1024
 _META_LIMIT = 1024 * 1024
+_SHORT_ID_ATTEMPTS = 8
 
 
 def _slug(value: str) -> str:
-    """NAS-safe ASCII slug: [a-z0-9] words joined by single dashes.
-
-    Must stay identical to v0.6.0 (#189): it binds readable archive names to the entry.
-    """
+    """NAS-safe ASCII slug: [a-z0-9] words joined by single dashes."""
     ascii_value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^a-z0-9]+", "-", ascii_value.lower()).strip("-")[:40].strip("-")
     return slug or "home-assistant"
@@ -74,8 +73,18 @@ class BackupNasSyncAgent(BackupAgent):
         self._prefix = f"bns-{hashlib.sha256(self.unique_id.encode()).hexdigest()}-"
         self._instance = _slug(coordinator.entry.data.get(CONF_SITE_NAME) or "")
 
+    def _archive_name(self, backup: AgentBackup, names: set[str]) -> str:
+        """<instance>-<type>-<local date>-<local time>-<short id>.tar, never reused."""
+        kind = "automatic" if backup.extra_metadata.get("with_automatic_settings") is True else "manual"
+        stamp = dt_util.as_local(datetime.fromisoformat(backup.date)).strftime("%Y%m%d-%H%M%S")
+        for _ in range(_SHORT_ID_ATTEMPTS):
+            filename = f"{self._instance}-{kind}-{stamp}-{uuid4().hex[:6]}.tar"
+            if filename not in names:
+                return filename
+        raise BackupAgentError("Nom d'archive NAS indisponible ; aucun écrasement effectué")
+
     def _valid_archive_name(self, meta_name: str, filename: str) -> bool:
-        """Accept technical names and v0.6.0 readable names bound to this entry (read only)."""
+        """Accept legacy technical names and readable names bound to this entry."""
         legacy = re.escape(meta_name[:-5]) + r"-[0-9a-f]{32}\.tar"
         readable = re.escape(self._instance) + r"-(?:automatic|manual)-\d{8}-\d{6}-[0-9a-f]{6}\.tar"
         return bool(re.fullmatch(legacy, filename) or re.fullmatch(readable, filename))
@@ -256,7 +265,7 @@ class BackupNasSyncAgent(BackupAgent):
         backup: AgentBackup, on_progress: OnProgressCallback, **kwargs: Any,
     ) -> None:
         async with self.coordinator.lock:
-            filename = self._meta_name(backup.backup_id)[:-5] + f"-{uuid4().hex}.tar"
+            filename = None
             published = False
             metadata_attempted = False
             checksum_source = None
@@ -267,6 +276,7 @@ class BackupNasSyncAgent(BackupAgent):
                 names = await self._files()
                 meta_name = self._meta_name(backup.backup_id)
                 existing = await self._read_meta(meta_name) if meta_name in names else None
+                filename = self._archive_name(backup, names)
                 # DSM FileStation corrupts chunked multipart uploads of an
                 # AsyncIterator on the real SANDBOX NAS (same byte count, wrong
                 # SHA-256). Materialize the HA-provided stream once in a secure,
@@ -339,7 +349,8 @@ class BackupNasSyncAgent(BackupAgent):
                     published = True
                 warning = await self._retention(backup.backup_id)
                 await self._record_result(backup_name=backup.name, checksum_source=checksum_source,
-                                          checksum_nas=checksum_nas, retention_warning=warning)
+                                          checksum_nas=checksum_nas, retention_warning=warning,
+                                          nas_filename=filename if published else existing["filename"])
             except asyncio.CancelledError:
                 raise
             except Exception as err:
@@ -349,7 +360,7 @@ class BackupNasSyncAgent(BackupAgent):
                                           checksum_source=checksum_source, checksum_nas=checksum_nas)
                 raise BackupAgentError(message) from err
             finally:
-                if not published:
+                if not published and filename:
                     # If metadata publication is ambiguous, keep archive rather than
                     # risk deleting a backup the NAS has actually committed.
                     if not metadata_attempted:

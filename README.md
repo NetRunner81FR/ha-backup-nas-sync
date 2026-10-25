@@ -48,6 +48,13 @@ associe les archives deja publiees.
 5. La retention est appliquee uniquement aux archives de cette entree, sans
    supprimer la sauvegarde qui vient d'etre transferee.
 
+Les archives sont nommees de facon lisible sur le NAS :
+`<instance>-<type>-<AAAAMMJJ>-<HHMMSS>-<id-court>.tar`, par exemple
+`home-assistant-prod-automatic-20261012-023000-a7f3c9.tar` (nom du site,
+sauvegarde `automatic` ou `manual`, date et heure locales, identifiant court).
+Chaque archive est accompagnee d'un manifeste technique `bns-*.json` a
+conserver. Les archives publiees avant v0.6.0 gardent leur nom `bns-*.tar`.
+
 Les entites de l'integration exposent le dernier transfert et les anomalies de
 transfert ou de retention. La verification d'integrite est effectuee a chaque
 upload ; elle ne remplace pas les essais periodiques de restauration.

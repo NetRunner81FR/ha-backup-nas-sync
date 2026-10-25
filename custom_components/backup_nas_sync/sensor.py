@@ -41,6 +41,7 @@ class BackupNasSyncStatusSensor(CoordinatorEntity[BackupNasSyncCoordinator], Sen
         return {
             "resultat": data.get("status"),
             "backup_name": data.get("backup_name"),
+            "fichier_nas": data.get("nas_filename"),
             "checksum_source": data.get("checksum_source"),
             "checksum_nas": data.get("checksum_nas"),
             "echecs_consecutifs": data.get("consecutive_failures"),

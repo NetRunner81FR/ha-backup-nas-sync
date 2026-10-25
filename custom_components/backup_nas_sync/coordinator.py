@@ -67,13 +67,14 @@ class BackupNasSyncCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def async_record_result(
         self, *, backup_name: str, checksum_source: str | None = None,
         checksum_nas: str | None = None, error: str | None = None,
-        retention_warning: str | None = None,
+        retention_warning: str | None = None, nas_filename: str | None = None,
     ) -> None:
         previous = self.data or {}
         problem_before = bool(previous.get("error") or previous.get("retention_warning"))
         data = {
             "status": STATUS_ERROR if error else STATUS_OK,
             "last_checked": dt_util.utcnow().isoformat(), "backup_name": backup_name,
+            "nas_filename": nas_filename,
             "checksum_source": checksum_source, "checksum_nas": checksum_nas,
             "consecutive_failures": previous.get("consecutive_failures", 0) + 1 if error else 0,
             "error": error, "retention_warning": retention_warning,

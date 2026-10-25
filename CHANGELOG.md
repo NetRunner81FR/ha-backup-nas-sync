@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.0-beta.2 - noms lisibles #189 rebasee sur 0.5.1 (#203)
+
+- Integre la 0.5.1 (#203) : lecture des deux formats (technique 0.5.0 et lisible),
+  fail-closed sur un nom d'une autre instance ou mal forme.
+- Ecriture inchangee depuis 0.6.0-beta.1 : noms lisibles.
+- Retour arriere sur : 0.5.1, jamais 0.5.0 (voir README).
+
+## 0.6.0-beta.1 - noms lisibles #189 (SANDBOX, pas release GitHub)
+
+- Les nouvelles archives NAS sont nommees
+  `<instance>-<type>-<AAAAMMJJ>-<HHMMSS>-<id-court>.tar`, par exemple
+  `home-assistant-prod-automatic-20261012-023000-a7f3c9.tar` : instance =
+  nom du site normalise en ASCII, type `automatic` ou `manual`, date et heure
+  locales Home Assistant, identifiant court de 6 caracteres hexadecimaux.
+- Aucun ecrasement : un identifiant court deja present sur le NAS est retire.
+- Manifeste JSON, identifiant technique et SHA-256 inchanges.
+- Archives existantes non renommees : liste, restauration, suppression et
+  retention acceptent les deux formats.
+- Le capteur `Dernier controle` expose l'attribut `fichier_nas`.
+
 ## 0.5.1-beta.1 - lecture tolerante des noms lisibles #203
 
 - Accepte en lecture les archives NAS au nom lisible de la 0.6.0 (#189) :
