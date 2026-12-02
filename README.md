@@ -5,7 +5,7 @@ sauvegardes natif de Home Assistant. Il transfere les sauvegardes vers un NAS
 Synology via FileStation et les rend disponibles dans l'interface standard de
 Home Assistant.
 
-Version publique : **0.5.0**. Requiert Home Assistant **2026.9.3** ou plus
+Version publique : **0.6.0**. Requiert Home Assistant **2026.9.3** ou plus
 recent et l'integration native **Synology DSM** configuree.
 
 > Les pre-versions etaient destinees aux installations Home Assistant Core
@@ -17,7 +17,7 @@ recent et l'integration native **Synology DSM** configuree.
 1. Dans HACS, ajouter si necessaire le depot
    `https://github.com/NetRunner81FR/ha-backup-nas-sync` en type
    **Integration**.
-2. Installer **NR Backup NAS Sync** version `0.5.0`, puis redemarrer Home
+2. Installer **NR Backup NAS Sync** version `0.6.0`, puis redemarrer Home
    Assistant.
 3. Verifier que l'integration native **Synology DSM** est deja configuree avec
    un compte ayant les droits FileStation sur le dossier de sauvegarde.
@@ -76,7 +76,7 @@ sauvegardes depuis l'interface native de Home Assistant.
 
 ## Compatibilite des noms d'archive (v0.5.1)
 
-Les versions 0.6.0 et suivantes nommeront les archives NAS de facon lisible :
+Depuis la version 0.6.0, les archives NAS ont un nom lisible :
 `<instance>-<automatic|manual>-<AAAAMMJJ>-<HHMMSS>-<id>.tar`, par exemple
 `home-assistant-prod-automatic-20261012-023000-a7f3c9.tar`. `<instance>` est
 derive du nom de site de l'entree.
@@ -108,5 +108,6 @@ anterieure ou creer une nouvelle entree compatible v0.4.x. Ne pas retrograder
 une entree v0.5.0 en place et ne pas effacer les archives natives pendant cette
 operation.
 
-Pour revenir d'une version 0.6.0 ou plus recente, retrograder vers la 0.5.1, et
-non vers la 0.5.0 : seule la 0.5.1 lit les archives au nom lisible.
+Pour revenir d'une version 0.6.0 ou plus recente, retrograder vers la 0.5.1
+(pre-version `v0.5.1-beta.1`), et non vers la 0.5.0 : seule la 0.5.1 lit les
+archives au nom lisible.

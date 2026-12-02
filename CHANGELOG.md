@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 - release stable (#189, #203)
+
+- Code identique a la 0.6.0-beta.2 : noms d'archive NAS lisibles (#189) et
+  lecture des deux formats (#203).
+- Validee en PROD : 0.6.0-beta.2 installee depuis le 2026-11, puis test reel de
+  sauvegarde et de restauration depuis le NAS reussi (PO, 2026-12).
+- Retour arriere sur : 0.5.1 (`v0.5.1-beta.1`), jamais 0.5.0 (voir README).
+
 ## 0.6.0-beta.2 - noms lisibles #189 rebasee sur 0.5.1 (#203)
 
 - Integre la 0.5.1 (#203) : lecture des deux formats (technique 0.5.0 et lisible),
